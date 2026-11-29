@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch Notes Hub | Notes, PYQs, videos and progress</title>
+<meta name="description" content="Subject-wise notes, PYQs, videos and voice notes for the batch, with a personal progress tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f1f4f3;--card:#fff;--ink:#17201e;--muted:#5d6b67;--line:#d6dedb;
+  --accent:#0f766e;--on-accent:#fff;--track:#e1e8e6;--danger:#b4352b;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0e1514;--card:#17201f;--ink:#e7eeec;--muted:#98a8a4;--line:#2a3836;
+  --accent:#4fd1c5;--on-accent:#0e1514;--track:#263331;--danger:#ff8a7d;}
+}
+*{box-sizing:border-box}
+html{color-scheme:light dark}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 16px 56px}
+h1{font:800 clamp(28px,7vw,40px)/1.1 "Bricolage Grotesque",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
+h2{font:800 24px/1.2 "Bricolage Grotesque",system-ui,sans-serif;margin:0}
+h3{font:600 18px/1.3 "Bricolage Grotesque",system-ui,sans-serif;margin:24px 0 8px}
+.lede{color:var(--muted);margin:0 0 20px;max-width:52ch}
+button,input,select,textarea{font:inherit;color:var(--ink)}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;width:100%;min-width:0}
+textarea{min-height:90px;resize:vertical}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{border-radius:10px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:var(--card);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.small{padding:6px 12px;font-size:14px}
+.btn.danger{color:var(--danger)}
+.tabs,.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.chip{border-radius:99px;padding:7px 14px;cursor:pointer;border:1px solid var(--line);background:var(--card);font-size:15px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:600}
+.row{display:flex;gap:8px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:4px}
+.muted{color:var(--muted);font-size:15px;margin:0}
+.topic{display:flex;gap:10px;align-items:center;padding:6px 0;cursor:pointer}
+.topic input{width:20px;height:20px;accent-color:var(--accent)}
+.item{padding:12px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0}
+.tag{display:inline-block;font-size:13px;font-weight:600;border:1px solid var(--line);border-radius:6px;padding:1px 8px;margin-right:8px;color:var(--muted)}
+.note{white-space:pre-wrap;margin:8px 0 0}
+.bar{height:10px;background:var(--track);border-radius:99px;overflow:hidden;margin-top:8px}
+.fill{height:100%;background:var(--accent);border-radius:99px;transition:width .25s}
+.form{display:grid;gap:8px;margin-top:8px}
+.big{font:800 40px/1 "Bricolage Grotesque",system-ui,sans-serif}
+a{color:var(--accent);font-weight:600}
+footer{margin-top:28px;color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){.fill{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Batch Notes Hub</h1>
+  <p class="lede">Notes, PYQs, videos and voice notes, sorted by subject. Tick topics as you finish them and get your own progress report.</p>
+  <div id="app"></div>
+  <footer>Your progress and anything you add stay in your own browser. Shared material is added by the site owner. Made by Shimo, UPES.</footer>
+</main>
+
+<script>
+/* ===== SHARED CONTENT: the site owner edits this list and pushes to GitHub =====
+   type: note | pyq | video | image | voice
+   note  -> use "text"
+   others -> use "url" (a Google Drive share link, YouTube link, etc. Must start with https://) */
+const SHARED = [
+  {
+    id: 'os', name: 'Operating Systems',
+    topics: ['Processes and threads', 'CPU scheduling', 'Deadlocks', 'Memory management', 'File systems'],
+    items: [
+      { type: 'note', title: 'What is a process?', text: 'A process is a program in execution. It has its own memory, registers and state. Replace this sample with your real notes.' },
+      { type: 'video', title: 'Sample video (replace me)', url: 'https://www.youtube.com/' }
+    ]
+  },
+  {
+    id: 'fed', name: 'Frontend Development',
+    topics: ['HTML basics', 'CSS layout', 'JavaScript basics', 'DOM', 'Deploying on GitHub Pages'],
+    items: []
+  }
+];
+
+const KEY = 'notes-hub-v1';
+const TYPES = { note: 'Notes', pyq: 'PYQ', video: 'Video', image: 'Image', voice: 'Voice' };
+const state = { subjects: [], extra: {}, done: {}, sel: null, tab: 'subjects', filter: 'all' };
+
+try {
+  const s = JSON.parse(localStorage.getItem(KEY));
+  if (s) { state.subjects = s.subjects || []; state.extra = s.extra || {}; state.done = s.done || {}; }
+} catch (e) {}
+
+const save = () => {
+  try { localStorage.setItem(KEY, JSON.stringify({ subjects: state.subjects, extra: state.extra, done: state.done })); } catch (e) {}
+};
+const safeUrl = u => /^https?:\/\//i.test(u);
+const all = () => SHARED.concat(state.subjects);
+const ensure = id => state.extra[id] || (state.extra[id] = { items: [], topics: [] });
+const topicsOf = s => (s.topics || []).concat((state.extra[s.id] && state.extra[s.id].topics) || []);
+const itemsOf = s => (s.items || []).map(i => Object.assign({ shared: true }, i))
+  .concat(((state.extra[s.id] && state.extra[s.id].items) || []).map((i, idx) => Object.assign({ idx }, i)));
+const doneKey = (s, t) => s.id + '|' + t;
+const progress = s => {
+  const t = topicsOf(s);
+  const d = t.filter(x => state.done[doneKey(s, x)]).length;
+  return { d, n: t.length, pct: t.length ? Math.round(d / t.length * 100) : 0 };
+};
+
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) {
+    if (k === 'class') e.className = props[k];
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]);
+    else e[k] = props[k];
+  }
+  for (const kid of kids.flat()) if (kid != null) e.append(kid);
+  return e;
+}
+
+/* read aloud with the browser's built-in voice */
+function speak(text, btn) {
+  if (!('speechSynthesis' in window)) { alert('Your browser does not support read aloud.'); return; }
+  if (speechSynthesis.speaking) { speechSynthesis.cancel(); btn.textContent = 'Read aloud'; return; }
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-IN';
+  u.onend = u.onerror = () => { btn.textContent = 'Read aloud'; };
+  btn.textContent = 'Stop';
+  speechSynthesis.speak(u);
+}
+
+function tabs() {
+  return el('div', { class: 'tabs' },
+    ['subjects', 'progress'].map(t => el('button', {
+      class: 'chip', type: 'button', ariaPressed: String(state.tab === t),
+      onclick: () => { state.tab = t; render(); }
+    }, t === 'subjects' ? 'Subjects' : 'My progress'))
+  );
+}
+
+function subjectsView() {
+  const subs = all();
+  if (!subs.find(s => s.id === state.sel)) state.sel = subs[0] ? subs[0].id : null;
+  const wrap = el('div');
+
+  wrap.append(el('div', { class: 'chips' }, subs.map(s => el('button', {
+    class: 'chip', type: 'button', ariaPressed: String(s.id === state.sel),
+    onclick: () => { state.sel = s.id; state.filter = 'all'; render(); }
+  }, s.name))));
+
+  const nameIn = el('input', { type: 'text', placeholder: 'New subject name', ariaLabel: 'New subject name' });
+  wrap.append(el('div', { class: 'row', style: 'margin-bottom:16px' }, nameIn,
+    el('button', { class: 'btn', type: 'button', onclick: () => {
+      const n = nameIn.value.trim();
+      if (!n) return;
+      const id = 'u' + Date.now();
+      state.subjects.push({ id, name: n, topics: [], items: [] });
+      state.sel = id; save(); render();
+    } }, 'Add subject')));
+
+  const s = subs.find(x => x.id === state.sel);
+  if (!s) return wrap;
+  const personal = state.subjects.includes(s);
+  const card = el('section', { class: 'card' });
+
+  const head = el('div', { class: 'head' }, el('h2', null, s.name));
+  if (personal) head.append(el('button', { class: 'btn small danger', type: 'button', onclick: () => {
+    if (!confirm('Delete "' + s.name + '" and everything you added to it?')) return;
+    state.subjects = state.subjects.filter(x => x !== s);
+    delete state.extra[s.id];
+    for (const k of Object.keys(state.done)) if (k.startsWith(s.id + '|')) delete state.done[k];
+    save(); render();
+  } }, 'Delete subject'));
+  card.append(head);
+  const p = progress(s);
+  card.append(el('p', { class: 'muted' }, p.n ? p.d + ' of ' + p.n + ' topics done (' + p.pct + '%)' : 'No topics yet. Add some below.'));
+  card.append(el('div', { class: 'bar' }, el('div', { class: 'fill', style: 'width:' + p.pct + '%' })));
+
+  card.append(el('h3', null, 'Topics'));
+  topicsOf(s).forEach(t => {
+    const cb = el('input', { type: 'checkbox', checked: !!state.done[doneKey(s, t)],
+      onchange: () => { state.done[doneKey(s, t)] = cb.checked; if (!cb.checked) delete state.done[doneKey(s, t)]; save(); render(); } });
+    card.append(el('label', { class: 'topic' }, cb, el('span', null, t)));
+  });
+  const topicIn = el('input', { type: 'text', placeholder: 'Add a topic', ariaLabel: 'Add a topic' });
+  card.append(el('div', { class: 'row' }, topicIn, el('button', { class: 'btn small', type: 'button', onclick: () => {
+    const v = topicIn.value.trim();
+    if (!v) return;
+    ensure(s.id).topics.push(v); save(); render();
+  } }, 'Add')));
+
+  card.append(el('h3', null, 'Material'));
+  card.append(el('div', { class: 'chips' }, ['all'].concat(Object.keys(TYPES)).map(f => el('button', {
+    class: 'chip', type: 'button', ariaPressed: String(state.filter === f),
+    onclick: () => { state.filter = f; render(); }
+  }, f === 'all' ? 'All' : TYPES[f]))));
+
+  const items = itemsOf(s).filter(i => state.filter === 'all' || i.type === state.filter);
+  if (!items.length) card.append(el('p', { class: 'muted' }, 'Nothing here yet. Add the first one below.'));
+  items.forEach(i => {
+    const row = el('div', { class: 'item' });
+    const top = el('div', { class: 'head' }, el('div', null, el('span', { class: 'tag' }, TYPES[i.type] || i.type), el('strong', null, i.title)));
+    const acts = el('div', { class: 'row' });
+    if (i.type === 'note') {
+      const rb = el('button', { class: 'btn small', type: 'button' }, 'Read aloud');
+      rb.addEventListener('click', () => speak(i.title + '. ' + i.text, rb));
+      acts.append(rb);
+    } else if (safeUrl(i.url || '')) {
+      acts.append(el('a', { href: i.url, target: '_blank', rel: 'noopener noreferrer' }, 'Open'));
+    }
+    if (!i.shared) acts.append(el('button', { class: 'btn small danger', type: 'button', onclick: () => {
+      ensure(s.id).items.splice(i.idx, 1); save(); render();
+    } }, 'Remove'));
+    top.append(acts);
+    row.append(top);
+    if (i.type === 'note') row.append(el('p', { class: 'note' }, i.text));
+    card.append(row);
+  });
+
+  card.append(el('h3', null, 'Add material'));
+  const type = el('select', { ariaLabel: 'Type' }, Object.keys(TYPES).map(k => el('option', { value: k }, TYPES[k])));
+  const title = el('input', { type: 'text', placeholder: 'Title', ariaLabel: 'Title' });
+  const body = el('textarea', { placeholder: 'Write your note here', ariaLabel: 'Note text' });
+  const url = el('input', { type: 'url', placeholder: 'Link (Drive, YouTube...) starting with https://', ariaLabel: 'Link' });
+  const sync = () => { const isNote = type.value === 'note'; body.hidden = !isNote; url.hidden = isNote; };
+  type.addEventListener('change', sync); sync();
+  const err = el('p', { class: 'muted', role: 'alert' });
+  card.append(el('div', { class: 'form' }, type, title, body, url, err,
+    el('button', { class: 'btn primary', type: 'button', onclick: () => {
+      const t = title.value.trim();
+      if (!t) { err.textContent = 'Give it a title.'; return; }
+      if (type.value === 'note') {
+        if (!body.value.trim()) { err.textContent = 'Write something in the note.'; return; }
+        ensure(s.id).items.push({ type: 'note', title: t, text: body.value.trim() });
+      } else {
+        if (!safeUrl(url.value.trim())) { err.textContent = 'The link must start with https://'; return; }
+        ensure(s.id).items.push({ type: type.value, title: t, url: url.value.trim() });
+      }
+      save(); render();
+    } }, 'Add to ' + s.name)));
+
+  wrap.append(card);
+  return wrap;
+}
+
+function progressView() {
+  const wrap = el('div');
+  const subs = all();
+  let d = 0, n = 0;
+  const lines = [];
+  const list = subs.map(s => {
+    const p = progress(s);
+    d += p.d; n += p.n;
+    lines.push(s.name + ': ' + p.d + '/' + p.n + (p.n ? ' (' + p.pct + '%)' : ''));
+    return el('div', { class: 'card' },
+      el('div', { class: 'head' }, el('strong', null, s.name), el('span', null, p.n ? p.pct + '%' : 'no topics')),
+      el('div', { class: 'bar' }, el('div', { class: 'fill', style: 'width:' + p.pct + '%' })),
+      el('p', { class: 'muted', style: 'margin-top:8px' }, p.d + ' of ' + p.n + ' topics done'));
+  });
+  const overall = n ? Math.round(d / n * 100) : 0;
+  wrap.append(el('div', { class: 'card' },
+    el('p', { class: 'muted' }, 'Overall progress'),
+    el('div', { class: 'big' }, overall + '%'),
+    el('div', { class: 'bar' }, el('div', { class: 'fill', style: 'width:' + overall + '%' })),
+    el('p', { class: 'muted', style: 'margin-top:8px' }, d + ' of ' + n + ' topics done across ' + subs.length + ' subjects')));
+  wrap.append(list);
+  wrap.append(el('button', { class: 'btn primary', type: 'button', onclick: async () => {
+    const text = 'My study progress (' + overall + '% overall)\n' + lines.join('\n');
+    try { await navigator.clipboard.writeText(text); alert('Report copied. Paste it anywhere.'); }
+    catch (e) { prompt('Copy your report:', text); }
+  } }, 'Copy my report'));
+  return wrap;
+}
+
+function render() {
+  const app = document.getElementById('app');
+  app.replaceChildren(tabs(), state.tab === 'progress' ? progressView() : subjectsView());
+}
+render();
+</script>
+</body>
+</html>
